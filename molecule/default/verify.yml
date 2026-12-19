@@ -131,10 +131,11 @@
 
     - name: Apply the role with an invalid setting beside its files
       block:
+        # read after 50-autotuning.conf, as only the last value of a setting is checked
         - name: Add an invalid setting
           ansible.builtin.copy:
             content: "work_mem = 'lots'\n"
-            dest: /etc/postgresql/19/main/conf.d/40-invalid.conf
+            dest: /etc/postgresql/19/main/conf.d/70-invalid.conf
             owner: postgres
             group: postgres
             mode: '0644'
@@ -155,7 +156,7 @@
       always:
         - name: Remove the invalid setting
           ansible.builtin.file:
-            path: /etc/postgresql/19/main/conf.d/40-invalid.conf
+            path: /etc/postgresql/19/main/conf.d/70-invalid.conf
             state: absent
 
     - name: Read the setting and the start of the server after
