@@ -30,8 +30,8 @@
     - name: Check package and settings
       ansible.builtin.assert:
         that:
-          - "'postgresql-18' in ansible_facts['packages']"
-          - "'pgdg' in ansible_facts['packages']['postgresql-18'][0]['version']"
+          - "'postgresql-19' in ansible_facts['packages']"
+          - "'pgdg' in ansible_facts['packages']['postgresql-19'][0]['version']"
           - "'shared_buffers=81928kB' in verify_settings.stdout_lines"
           - "'work_mem=8192kB' in verify_settings.stdout_lines"
           - "'synchronous_commit=off' in verify_settings.stdout_lines"

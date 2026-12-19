@@ -8,7 +8,7 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 - Writes the settings given a value to a drop-in file in the cluster's `conf.d`, read after `postgresql.conf`, which stays as the package installed it. Settings left empty are left out, keeping the value of `postgresql.conf`.
 - Writes `pg_hba.conf` from a list of rules; the default rules are the ones of the package.
 - After a change, reloads the server, then has it read the files again: an error in them fails the run, and settings that only apply on start, such as `shared_buffers`, lead to a restart.
-- Enables and starts the `postgresql` service with `postgresql_enabled` on, which is the default; otherwise disables and stops it.
+- Enables and starts the `postgresql` service with `postgresql_enabled` on; otherwise disables and stops it, which is the default.
 
 ## Requirements
 
@@ -18,8 +18,8 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 
 | Variable | Default | Description |
 |---|---|---|
-| `postgresql_enabled` | `true` | Enable and start the service and reload or restart it after a change; otherwise disable and stop it |
-| `postgresql_version` | `18` | PostgreSQL major version |
+| `postgresql_enabled` | `false` | Enable and start the service and reload or restart it after a change; otherwise disable and stop it |
+| `postgresql_version` | `19` | PostgreSQL major version |
 | `postgresql_cluster` | `main` | Cluster name |
 | `postgresql_packages` | `['postgresql-{{ postgresql_version }}']` | Packages to install from the PostgreSQL repository |
 | `postgresql_repo` | `deb https://apt.postgresql.org/pub/repos/apt <release>-pgdg main` | Repository source line |
@@ -76,7 +76,7 @@ postgresql_hba:
 
 ## Testing
 
-The Molecule scenario in `molecule/default` installs and starts the server with the default settings in an unprivileged Debian container, then applies settings that need a restart and new client authentication rules, checks that a second run changes nothing and verifies the package and the settings and rules of the running server:
+The Molecule scenario in `molecule/default` installs and starts the server with the default settings and the service enabled in an unprivileged Debian container, then applies settings that need a restart and new client authentication rules, checks that a second run changes nothing and verifies the package and the settings and rules of the running server:
 
 ```bash
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" -e HOME=/tmp ghcr.io/its-me/ansible:molecule test

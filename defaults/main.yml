@@ -2,8 +2,8 @@
 # postgresql defaults
 
 
-postgresql_enabled: true
-postgresql_version: 18
+postgresql_enabled: false
+postgresql_version: 19
 postgresql_cluster: main
 postgresql_packages:
   - postgresql-{{ postgresql_version }}
