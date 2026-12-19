@@ -17,6 +17,7 @@ postgresql_config_dir: /etc/postgresql/{{ postgresql_version }}/{{ postgresql_cl
 postgresql_autotuning_file: '{{ postgresql_config_dir }}/conf.d/50-autotuning.conf'
 postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/60-connections.conf'
 postgresql_hba_file: '{{ postgresql_config_dir }}/pg_hba.conf'
+postgresql_data_dir: /var/lib/postgresql/{{ postgresql_version }}/{{ postgresql_cluster }}
 
 
 # resources dedicated to PostgreSQL, to derive the settings of postgresql_autotuning_file;

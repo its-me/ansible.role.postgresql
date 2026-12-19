@@ -46,10 +46,75 @@
   tags: ['postgresql', 'config']
 
 
+# parses the files as a start would, before the service task or a reload uses them: an invalid value or an unknown
+# setting fails the run here, while the server keeps running with its last good values
+- name: Check configuration files of postgresql
+  become: true
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - postgres
+      - --
+      - /usr/lib/postgresql/{{ postgresql_version }}/bin/postgres
+      - -D
+      - '{{ postgresql_data_dir }}'
+      - -c
+      - config_file={{ postgresql_config_dir }}/postgresql.conf
+      - -C
+      - data_directory
+  changed_when: false
+  when: not ansible_check_mode
+  tags: ['postgresql', 'config', 'service']
+
+
 - name: Set state of postgresql service
   ansible.builtin.service:
     name: postgresql
     enabled: '{{ postgresql_enabled }}'
     state: '{{ "started" if postgresql_enabled else "stopped" }}'
   become: true
+  register: postgresql_service
   tags: ['postgresql', 'service']
+
+- name: Apply changed files to postgresql
+  ansible.builtin.meta: flush_handlers
+  tags: ['postgresql', 'config', 'service']
+
+
+# compares the checked files with the running server, so it finds what a reload can't apply, also when an earlier run
+# stopped before its handlers: "setting could not be applied" then only marks a setting that applies on start,
+# such as shared_buffers; an error in pg_hba.conf, which the server keeps its last good rules for, fails the run
+- name: Check settings of postgresql
+  become: true
+  ansible.builtin.command:
+    argv:
+      - runuser
+      - -u
+      - postgres
+      - --
+      - psql
+      - --cluster
+      - '{{ postgresql_version }}/{{ postgresql_cluster }}'
+      - -XAtc
+      - >-
+        SELECT 'restart: ' || name FROM pg_file_settings WHERE error = 'setting could not be applied'
+        UNION ALL SELECT 'error: ' || error || ' (' || coalesce(name, '-') || ' in ' || coalesce(sourcefile, '-') || ':'
+        || coalesce(sourceline, 0) || ')' FROM pg_file_settings WHERE error <> 'setting could not be applied'
+        UNION ALL SELECT 'error: ' || error || ' (' || file_name || ':' || line_number || ')'
+        FROM pg_hba_file_rules WHERE error IS NOT NULL
+  register: postgresql_check
+  changed_when: false
+  failed_when: >-
+    postgresql_check.rc != 0 or postgresql_check.stdout_lines | select('match', 'error: ') | list | length > 0
+  when: postgresql_enabled and not ansible_check_mode
+  tags: ['postgresql', 'config', 'service']
+
+- name: Restart postgresql for settings applied on start
+  ansible.builtin.service:
+    name: postgresql
+    state: restarted
+  become: true
+  when: >-
+    postgresql_check.stdout_lines | default([]) | select('match', 'restart: ') | list | length > 0
+  tags: ['postgresql', 'config', 'service']

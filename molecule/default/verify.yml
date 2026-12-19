@@ -52,3 +52,175 @@
           - "'hba=host,127.0.0.1,' in verify_settings.stdout_lines"
           - "'hba=hostssl,10.0.0.0,clientcert=verify-ca' in verify_settings.stdout_lines"
           - verify_settings.stdout_lines | select('match', 'hba=') | list | length == 3
+
+
+- name: Verify a restart left by an earlier run
+  hosts: all
+  vars_files:
+    - vars/main.yml
+  vars:
+    verify_psql: [runuser, -u, postgres, --, psql, -XAtc]
+    verify_query: SELECT current_setting('max_locks_per_transaction') || ' ' || pg_postmaster_start_time()
+  tasks:
+    - name: Read the setting and the start of the server before
+      ansible.builtin.command:
+        argv: '{{ verify_psql + [verify_query] }}'
+      register: verify_before
+      changed_when: false
+
+    # written beside the role, as by a run that stopped before restarting for it
+    - name: Add a setting that applies on start
+      ansible.builtin.copy:
+        content: "max_locks_per_transaction = '128'\n"
+        dest: /etc/postgresql/19/main/conf.d/40-pending.conf
+        owner: postgres
+        group: postgres
+        mode: '0644'
+
+    - name: Apply the role, whose own files stay the same
+      ansible.builtin.include_role:
+        name: its_me.postgresql
+
+    - name: Read the setting and the start of the server after
+      ansible.builtin.command:
+        argv: '{{ verify_psql + [verify_query] }}'
+      register: verify_after
+      changed_when: false
+
+    - name: Check that the role restarted the server for the setting
+      ansible.builtin.assert:
+        that:
+          - verify_before.stdout.split(' ')[0] == '64'
+          - verify_after.stdout.split(' ')[0] == '128'
+          - verify_after.stdout.split(' ', 1)[1] != verify_before.stdout.split(' ', 1)[1]
+
+    - name: Remove the setting
+      ansible.builtin.file:
+        path: /etc/postgresql/19/main/conf.d/40-pending.conf
+        state: absent
+
+    - name: Apply the role to restart without the setting
+      ansible.builtin.include_role:
+        name: its_me.postgresql
+
+    - name: Read the setting after its removal
+      ansible.builtin.command:
+        argv: '{{ verify_psql + [verify_query] }}'
+      register: verify_removed
+      changed_when: false
+
+    - name: Check that the setting is back to its default
+      ansible.builtin.assert:
+        that: verify_removed.stdout.split(' ')[0] == '64'
+
+
+- name: Verify that an invalid setting stops the run before the server uses it
+  hosts: all
+  vars_files:
+    - vars/main.yml
+  vars:
+    verify_psql: [runuser, -u, postgres, --, psql, -XAtc]
+    verify_query: SELECT current_setting('work_mem') || ' ' || pg_postmaster_start_time()
+  tasks:
+    - name: Read the setting and the start of the server before
+      ansible.builtin.command:
+        argv: '{{ verify_psql + [verify_query] }}'
+      register: verify_before
+      changed_when: false
+
+    - name: Apply the role with an invalid setting beside its files
+      block:
+        - name: Add an invalid setting
+          ansible.builtin.copy:
+            content: "work_mem = 'lots'\n"
+            dest: /etc/postgresql/19/main/conf.d/40-invalid.conf
+            owner: postgres
+            group: postgres
+            mode: '0644'
+
+        - name: Apply the role
+          ansible.builtin.include_role:
+            name: its_me.postgresql
+
+        - name: Fail as the role accepted the invalid setting
+          ansible.builtin.fail:
+            msg: The role passed with work_mem = 'lots'
+      rescue:
+        - name: Check that the check of the files failed with the setting
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task.name is search('Check configuration files of postgresql')
+              - ansible_failed_result.stderr is search('invalid value for parameter "work_mem"')
+      always:
+        - name: Remove the invalid setting
+          ansible.builtin.file:
+            path: /etc/postgresql/19/main/conf.d/40-invalid.conf
+            state: absent
+
+    - name: Read the setting and the start of the server after
+      ansible.builtin.command:
+        argv: '{{ verify_psql + [verify_query] }}'
+      register: verify_after
+      changed_when: false
+
+    - name: Check that the server kept running with its setting
+      ansible.builtin.assert:
+        that: verify_after.stdout == verify_before.stdout
+
+
+- name: Verify that a start reads changed files without a reload
+  hosts: all
+  vars_files:
+    - vars/main.yml
+  vars:
+    verify_psql: [runuser, -u, postgres, --, psql, -XAtc]
+    verify_log: /var/log/postgresql/postgresql-19-main.log
+  tasks:
+    - name: Stop the server
+      ansible.builtin.service:
+        name: postgresql
+        state: stopped
+
+    - name: Count the reloads of the server before
+      ansible.builtin.command: grep -c 'received SIGHUP' {{ verify_log }}
+      register: verify_reloads_before
+      changed_when: false
+      failed_when: verify_reloads_before.rc > 1
+
+    - name: Apply the role with a changed setting
+      ansible.builtin.include_role:
+        name: its_me.postgresql
+      vars:
+        postgresql_max_connections: 50
+
+    - name: Count the reloads of the server after
+      ansible.builtin.command: grep -c 'received SIGHUP' {{ verify_log }}
+      register: verify_reloads_after
+      changed_when: false
+      failed_when: verify_reloads_after.rc > 1
+
+    - name: Read the setting after the start
+      ansible.builtin.command:
+        argv: "{{ verify_psql + ['SHOW max_connections'] }}"
+      register: verify_started
+      changed_when: false
+
+    - name: Check that the server started with the setting and wasn't reloaded
+      ansible.builtin.assert:
+        that:
+          - verify_started.stdout == '50'
+          - verify_reloads_after.stdout == verify_reloads_before.stdout
+
+    - name: Apply the role to go back to the setting of converge
+      ansible.builtin.include_role:
+        name: its_me.postgresql
+
+    - name: Read the setting after going back
+      ansible.builtin.command:
+        argv: "{{ verify_psql + ['SHOW max_connections'] }}"
+      register: verify_back
+      changed_when: false
+
+    - name: Check that the server restarted with the setting of converge
+      ansible.builtin.assert:
+        that: verify_back.stdout == '100'

@@ -7,7 +7,8 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 - Adds the PostgreSQL repository and its key and installs `postgresql-<version>` through the `apt` role. The package creates the cluster `<version>/main`.
 - Writes two drop-in files to the cluster's `conf.d`, read after `postgresql.conf`, which stays as the package installed it: `50-autotuning.conf` with settings derived from the memory, CPUs and storage given to PostgreSQL, and `60-connections.conf` with the connection settings given a value. Settings left empty are left out, keeping the value of `postgresql.conf`.
 - Writes `pg_hba.conf` from a list of rules; the default rules are the ones of the package.
-- After a change, reloads the server, then has it read the files again: an error in them fails the run, and settings that only apply on start, such as `shared_buffers`, lead to a restart.
+- Checks the configuration files as a start would, before the server uses them: an invalid value or an unknown setting fails the run, and the server keeps running with its last good values.
+- After a change, reloads the server, unless the run has just started it. Then, on every run, compares the files with the running server: settings that only apply on start, such as `shared_buffers`, lead to a restart, also when an earlier run stopped before applying them, and an error in `pg_hba.conf` fails the run.
 - Enables and starts the `postgresql` service with `postgresql_enabled` on; otherwise disables and stops it, which is the default.
 
 ## Requirements
@@ -28,6 +29,7 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 | `postgresql_autotuning_file` | `<config_dir>/conf.d/50-autotuning.conf` | Drop-in file for the settings derived from the resources |
 | `postgresql_config_file` | `<config_dir>/conf.d/60-connections.conf` | Drop-in file for the connection settings |
 | `postgresql_hba_file` | `<config_dir>/pg_hba.conf` | Client authentication file |
+| `postgresql_data_dir` | `/var/lib/postgresql/<version>/<cluster>` | Cluster data directory, used to check the configuration files |
 | `postgresql_memory` | `all` | Memory dedicated to PostgreSQL, such as `4GB`, or `all` for the memory of the host |
 | `postgresql_cpus` | `all` | CPUs dedicated to PostgreSQL, a number or `all` for the vCPUs of the host |
 | `postgresql_storage` | `ssd` | Storage of the data, `ssd` or `hdd` |
@@ -110,7 +112,13 @@ postgresql_hba:
 
 ## Testing
 
-The Molecule scenario in `molecule/default` installs and starts the server with the default settings and the service enabled in an unprivileged Debian container, then applies settings that need a restart, derived from the resources given and new client authentication rules, checks that a second run changes nothing and verifies the package and the settings and rules of the running server:
+The Molecule scenario in `molecule/default` installs and starts the server with the package settings and the service enabled in an unprivileged Debian container, then applies settings that need a restart, derived from the resources given, and client authentication rules, checks that a second run changes nothing and verifies the package, the settings of the running server and the rules. It then checks how changes are applied:
+
+- a setting that applies on start, added beside the role's files as if an earlier run stopped before its restart, leads to a restart on the next run;
+- an invalid setting fails the run before the server uses it, and the server keeps running with its values;
+- a server stopped while its files changed reads them on its start, without a reload.
+
+Run it with the Docker socket mounted:
 
 ```bash
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" -e HOME=/tmp ghcr.io/its-me/ansible:molecule test
