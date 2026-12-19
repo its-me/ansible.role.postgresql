@@ -84,7 +84,8 @@
 
 # compares the checked files with the running server, so it finds what a reload can't apply, also when an earlier run
 # stopped before its handlers: "setting could not be applied" then only marks a setting that applies on start,
-# such as shared_buffers; an error in pg_hba.conf, which the server keeps its last good rules for, fails the run
+# such as shared_buffers, and "cannot be changed without restarting the server", with no name, one removed from the
+# files; an error in pg_hba.conf, which the server keeps its last good rules for, fails the run
 - name: Check settings of postgresql
   become: true
   ansible.builtin.command:
@@ -98,9 +99,11 @@
       - '{{ postgresql_version }}/{{ postgresql_cluster }}'
       - -XAtc
       - >-
-        SELECT 'restart: ' || name FROM pg_file_settings WHERE error = 'setting could not be applied'
+        WITH settings AS (SELECT *, error = 'setting could not be applied'
+        OR error LIKE 'parameter "%" cannot be changed without restarting the server' AS restart FROM pg_file_settings)
+        SELECT 'restart: ' || coalesce(name, substring(error FROM '"(.*)"')) FROM settings WHERE restart
         UNION ALL SELECT 'error: ' || error || ' (' || coalesce(name, '-') || ' in ' || coalesce(sourcefile, '-') || ':'
-        || coalesce(sourceline, 0) || ')' FROM pg_file_settings WHERE error <> 'setting could not be applied'
+        || coalesce(sourceline, 0) || ')' FROM settings WHERE error IS NOT NULL AND NOT restart
         UNION ALL SELECT 'error: ' || error || ' (' || file_name || ':' || line_number || ')'
         FROM pg_hba_file_rules WHERE error IS NOT NULL
   register: postgresql_check
