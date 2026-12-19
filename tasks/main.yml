@@ -1,0 +1,34 @@
+---
+# postgresql tasks
+
+
+- name: Configure postgresql in {{ postgresql_config_file }}
+  ansible.builtin.template:
+    src: etc/postgresql/ansible.conf.j2
+    dest: '{{ postgresql_config_file }}'
+    owner: postgres
+    group: postgres
+    mode: '0644'
+  become: true
+  notify: Reload postgresql
+  tags: ['postgresql', 'config']
+
+- name: Configure client authentication in {{ postgresql_hba_file }}
+  ansible.builtin.template:
+    src: etc/postgresql/pg_hba.conf.j2
+    dest: '{{ postgresql_hba_file }}'
+    owner: postgres
+    group: postgres
+    mode: '0640'
+  become: true
+  notify: Reload postgresql
+  tags: ['postgresql', 'config']
+
+
+- name: Set state of postgresql service
+  ansible.builtin.service:
+    name: postgresql
+    enabled: '{{ postgresql_enabled }}'
+    state: '{{ "started" if postgresql_enabled else "stopped" }}'
+  become: true
+  tags: ['postgresql', 'service']

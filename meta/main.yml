@@ -1,0 +1,21 @@
+---
+# postgresql meta
+
+
+dependencies:
+  - role: apt
+    apt_repo: postgresql
+    apt_repos:
+      postgresql:
+        repo: '{{ postgresql_repo }}'
+        key: '{{ postgresql_repo_key }}'
+    apt_packages: '{{ postgresql_packages }}'
+    tags: ['postgresql', 'packages']
+
+
+galaxy_info:
+  standalone: false
+  role_name: postgresql
+  namespace: its_me
+  author: Sergey Kanafyev
+  description: Installs and configures a PostgreSQL server from the PostgreSQL repository on Debian

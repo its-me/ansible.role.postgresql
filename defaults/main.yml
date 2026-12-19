@@ -1,0 +1,77 @@
+---
+# postgresql defaults
+
+
+postgresql_enabled: true
+postgresql_version: 18
+postgresql_cluster: main
+postgresql_packages:
+  - postgresql-{{ postgresql_version }}
+
+# PostgreSQL repository (apt.postgresql.org)
+postgresql_repo: deb https://apt.postgresql.org/pub/repos/apt {{ ansible_facts['distribution_release'] }}-pgdg main
+postgresql_repo_key: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+
+postgresql_config_dir: /etc/postgresql/{{ postgresql_version }}/{{ postgresql_cluster }}
+# drop-in file in conf.d, read after postgresql.conf
+postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/ansible.conf'
+postgresql_hba_file: '{{ postgresql_config_dir }}/pg_hba.conf'
+
+
+# settings written to postgresql_config_file; null leaves the setting out, keeping the value of postgresql.conf;
+# true and false are written as on and off, lists joined with commas
+
+# connections
+postgresql_listen_addresses:
+postgresql_port:
+postgresql_max_connections:
+postgresql_ssl:
+postgresql_ssl_cert_file:
+postgresql_ssl_key_file:
+
+# memory
+postgresql_shared_buffers:
+postgresql_huge_pages:
+postgresql_temp_buffers:
+postgresql_work_mem:
+postgresql_maintenance_work_mem:
+postgresql_effective_cache_size:
+postgresql_random_page_cost:
+
+# write-ahead log
+postgresql_wal_level:
+postgresql_fsync:
+postgresql_synchronous_commit:
+postgresql_min_wal_size:
+postgresql_max_wal_size:
+postgresql_max_wal_senders:
+
+# autovacuum, logging and locale
+postgresql_autovacuum:
+postgresql_log_destination:
+postgresql_log_line_prefix:
+postgresql_log_timezone:
+postgresql_timezone:
+
+# libraries
+postgresql_shared_preload_libraries:
+
+# other settings by name, written after the ones above, such as pg_stat_statements.track: all
+postgresql_settings: {}
+
+
+# pg_hba.conf rules, in order: a mapping with type, database, user, address (not for local), method and options,
+# or a string written as a comment
+postgresql_hba:
+  - Database administrative login by Unix domain socket
+  - {type: local, database: all, user: postgres, method: peer}
+  - '"local" is for Unix domain socket connections only'
+  - {type: local, database: all, user: all, method: peer}
+  - 'IPv4 local connections:'
+  - {type: host, database: all, user: all, address: 127.0.0.1/32, method: scram-sha-256}
+  - 'IPv6 local connections:'
+  - {type: host, database: all, user: all, address: '::1/128', method: scram-sha-256}
+  - Allow replication connections from localhost, by a user with the replication privilege.
+  - {type: local, database: replication, user: all, method: peer}
+  - {type: host, database: replication, user: all, address: 127.0.0.1/32, method: scram-sha-256}
+  - {type: host, database: replication, user: all, address: '::1/128', method: scram-sha-256}

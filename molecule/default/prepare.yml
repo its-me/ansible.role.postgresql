@@ -1,0 +1,9 @@
+---
+# postgresql molecule prepare
+
+
+- name: Prepare
+  hosts: all
+  roles:
+    # install and start the server with the default settings, so converge changes a running server
+    - role: its_me.postgresql

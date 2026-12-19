@@ -1,0 +1,46 @@
+---
+# postgresql molecule verify
+
+
+- name: Verify
+  hosts: all
+  tasks:
+    - name: Read installed packages
+      ansible.builtin.package_facts:
+
+    - name: Read settings of the running server
+      ansible.builtin.command:
+        argv:
+          - runuser
+          - -u
+          - postgres
+          - --
+          - psql
+          - -XAtc
+          - >-
+            SELECT name || '=' || setting || coalesce(unit, '') FROM pg_settings
+            WHERE name IN ('shared_buffers', 'work_mem', 'synchronous_commit', 'shared_preload_libraries',
+            'log_line_prefix', 'pg_stat_statements.track', 'max_connections')
+            UNION ALL SELECT 'pending=' || count(*) FROM pg_settings WHERE pending_restart
+            UNION ALL SELECT 'hba=' || type || ',' || coalesce(address, '') || ',' || coalesce(array_to_string(options, ','), '')
+            FROM pg_hba_file_rules WHERE error IS NULL
+      register: verify_settings
+      changed_when: false
+
+    - name: Check package and settings
+      ansible.builtin.assert:
+        that:
+          - "'postgresql-18' in ansible_facts['packages']"
+          - "'pgdg' in ansible_facts['packages']['postgresql-18'][0]['version']"
+          - "'shared_buffers=81928kB' in verify_settings.stdout_lines"
+          - "'work_mem=8192kB' in verify_settings.stdout_lines"
+          - "'synchronous_commit=off' in verify_settings.stdout_lines"
+          - "'shared_preload_libraries=pg_stat_statements' in verify_settings.stdout_lines"
+          - "\"log_line_prefix=%m '%p' \" in verify_settings.stdout_lines"
+          - "'pg_stat_statements.track=all' in verify_settings.stdout_lines"
+          - "'max_connections=100' in verify_settings.stdout_lines"
+          - "'pending=0' in verify_settings.stdout_lines"
+          - "'hba=local,,' in verify_settings.stdout_lines"
+          - "'hba=host,127.0.0.1,' in verify_settings.stdout_lines"
+          - "'hba=hostssl,10.0.0.0,clientcert=verify-ca' in verify_settings.stdout_lines"
+          - verify_settings.stdout_lines | select('match', 'hba=') | list | length == 3
