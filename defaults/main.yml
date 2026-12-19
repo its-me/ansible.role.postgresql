@@ -14,7 +14,7 @@ postgresql_repo_key: https://www.postgresql.org/media/keys/ACCC4CF8.asc
 
 postgresql_config_dir: /etc/postgresql/{{ postgresql_version }}/{{ postgresql_cluster }}
 # drop-in file in conf.d, read after postgresql.conf
-postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/ansible.conf'
+postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/50-ansible.conf'
 postgresql_hba_file: '{{ postgresql_config_dir }}/pg_hba.conf'
 
 
@@ -23,11 +23,7 @@ postgresql_hba_file: '{{ postgresql_config_dir }}/pg_hba.conf'
 
 # connections
 postgresql_listen_addresses:
-postgresql_port:
 postgresql_max_connections:
-postgresql_ssl:
-postgresql_ssl_cert_file:
-postgresql_ssl_key_file:
 
 # memory
 postgresql_shared_buffers:
@@ -46,18 +42,8 @@ postgresql_min_wal_size:
 postgresql_max_wal_size:
 postgresql_max_wal_senders:
 
-# autovacuum, logging and locale
-postgresql_autovacuum:
-postgresql_log_destination:
-postgresql_log_line_prefix:
-postgresql_log_timezone:
-postgresql_timezone:
-
 # libraries
 postgresql_shared_preload_libraries:
-
-# other settings by name, written after the ones above, such as pg_stat_statements.track: all
-postgresql_settings: {}
 
 
 # pg_hba.conf rules, in order: a mapping with type, database, user, address (not for local), method and options,

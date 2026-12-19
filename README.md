@@ -25,9 +25,8 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 | `postgresql_repo` | `deb https://apt.postgresql.org/pub/repos/apt <release>-pgdg main` | Repository source line |
 | `postgresql_repo_key` | `https://www.postgresql.org/media/keys/ACCC4CF8.asc` | Repository key |
 | `postgresql_config_dir` | `/etc/postgresql/<version>/<cluster>` | Cluster configuration directory |
-| `postgresql_config_file` | `<config_dir>/conf.d/ansible.conf` | Drop-in file for the settings |
+| `postgresql_config_file` | `<config_dir>/conf.d/50-ansible.conf` | Drop-in file for the settings |
 | `postgresql_hba_file` | `<config_dir>/pg_hba.conf` | Client authentication file |
-| `postgresql_settings` | `{}` | Other settings by name, written after the ones below |
 | `postgresql_hba` | package rules | `pg_hba.conf` rules |
 
 ### Settings
@@ -36,13 +35,12 @@ Each of these sets the setting of the same name and is empty (`null`) by default
 
 | Group | Variables |
 |---|---|
-| Connections | `postgresql_listen_addresses`, `postgresql_port`, `postgresql_max_connections`, `postgresql_ssl`, `postgresql_ssl_cert_file`, `postgresql_ssl_key_file` |
+| Connections | `postgresql_listen_addresses`, `postgresql_max_connections` |
 | Memory | `postgresql_shared_buffers`, `postgresql_huge_pages`, `postgresql_temp_buffers`, `postgresql_work_mem`, `postgresql_maintenance_work_mem`, `postgresql_effective_cache_size`, `postgresql_random_page_cost` |
 | Write-ahead log | `postgresql_wal_level`, `postgresql_fsync`, `postgresql_synchronous_commit`, `postgresql_min_wal_size`, `postgresql_max_wal_size`, `postgresql_max_wal_senders` |
-| Autovacuum, logging, locale | `postgresql_autovacuum`, `postgresql_log_destination`, `postgresql_log_line_prefix`, `postgresql_log_timezone`, `postgresql_timezone` |
 | Libraries | `postgresql_shared_preload_libraries` |
 
-Values are written quoted, which PostgreSQL accepts for every type; `true` and `false` become `on` and `off`, and lists are joined with commas. A setting given both as a variable and in `postgresql_settings` takes the `postgresql_settings` value, the later one in the file.
+Values are written quoted, which PostgreSQL accepts for every type; `true` and `false` become `on` and `off`, and lists are joined with commas.
 
 ### Client authentication
 
@@ -60,8 +58,6 @@ Nothing else is added between the items. The default writes the rules and commen
 postgresql_listen_addresses: '*'
 postgresql_shared_buffers: 2GB
 postgresql_shared_preload_libraries: [pg_stat_statements]
-postgresql_settings:
-  pg_stat_statements.track: all
 
 postgresql_hba:
   - {type: local, database: all, user: postgres, method: peer}

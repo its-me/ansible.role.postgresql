@@ -13,7 +13,7 @@
 
 # reads the configuration files again and lists their errors; settings that only apply on start,
 # such as shared_buffers, are reported as "setting could not be applied" and lead to a restart;
-# a failed connection (exit code 2) means a new port, which also needs a restart
+# any other error, or a failed connection, fails the run without restarting
 - name: Check settings of postgresql
   become: true
   ansible.builtin.command:
@@ -30,10 +30,9 @@
         SELECT error FROM pg_file_settings WHERE error IS NOT NULL
         UNION ALL SELECT error FROM pg_hba_file_rules WHERE error IS NOT NULL
   register: postgresql_check
-  changed_when: >-
-    postgresql_check.rc == 2 or 'setting could not be applied' in postgresql_check.stdout_lines
+  changed_when: "'setting could not be applied' in postgresql_check.stdout_lines"
   failed_when: >-
-    postgresql_check.rc not in [0, 2] or
+    postgresql_check.rc != 0 or
     postgresql_check.stdout_lines | reject('eq', 'setting could not be applied') | list | length > 0
   when: postgresql_enabled
   notify: Restart postgresql

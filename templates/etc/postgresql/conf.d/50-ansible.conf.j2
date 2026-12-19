@@ -2,11 +2,7 @@
 # read after postgresql.conf, overriding its values
 {% set options = [
   ('listen_addresses', postgresql_listen_addresses),
-  ('port', postgresql_port),
   ('max_connections', postgresql_max_connections),
-  ('ssl', postgresql_ssl),
-  ('ssl_cert_file', postgresql_ssl_cert_file),
-  ('ssl_key_file', postgresql_ssl_key_file),
   ('shared_buffers', postgresql_shared_buffers),
   ('huge_pages', postgresql_huge_pages),
   ('temp_buffers', postgresql_temp_buffers),
@@ -20,13 +16,8 @@
   ('min_wal_size', postgresql_min_wal_size),
   ('max_wal_size', postgresql_max_wal_size),
   ('max_wal_senders', postgresql_max_wal_senders),
-  ('autovacuum', postgresql_autovacuum),
-  ('log_destination', postgresql_log_destination),
-  ('log_line_prefix', postgresql_log_line_prefix),
-  ('log_timezone', postgresql_log_timezone),
-  ('timezone', postgresql_timezone),
   ('shared_preload_libraries', postgresql_shared_preload_libraries),
-] + (postgresql_settings.items() | list) %}
+] %}
 
 {% for name, value in options if value is not none %}
 {%   set text = (('on' if value else 'off') if value is boolean else
