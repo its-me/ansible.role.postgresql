@@ -1,10 +1,12 @@
 # {{ ansible_managed }}, last change: {{ template_mtime.strftime('%Y-%m-%d %H:%M:%S') }}
 
-# TYPE  DATABASE        USER            ADDRESS                 METHOD
 {% for rule in postgresql_hba %}
 {%   if rule is string %}
+{%     for line in rule.split('\n') if rule | length > 0 %}
+{{ ('# ' ~ line) if line | length > 0 else '#' }}
+{%     else %}
 
-# {{ rule }}
+{%     endfor %}
 {%   else %}
 {{ '%-7s %-15s %-15s %-23s %s' | format(rule.type, rule.database, rule.user, rule.address | default(''), rule.method) }}{{ (' ' ~ rule.options) if rule.options is defined }}
 {%   endif %}

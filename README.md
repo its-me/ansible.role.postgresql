@@ -46,7 +46,13 @@ Values are written quoted, which PostgreSQL accepts for every type; `true` and `
 
 ### Client authentication
 
-Each item of `postgresql_hba` is a rule with `type`, `database`, `user`, `address` (left out for `local`), `method` and optional `options`, or a string written as a comment. The list replaces the whole file, so include the local rules when overriding it.
+Each item of `postgresql_hba` is one of:
+
+- a rule with `type`, `database`, `user`, `address` (left out for `local`), `method` and optional `options`, written in the columns of the package's file;
+- a string, written as comment lines: each line after `# `, an empty line as `#`;
+- an empty string `''`, written as an empty line.
+
+Nothing else is added between the items. The default writes the rules and comments of the package's `pg_hba.conf`, without its documentation header. The list replaces the whole file, so include the local rules when overriding it.
 
 ## Usage
 
@@ -61,6 +67,7 @@ postgresql_hba:
   - {type: local, database: all, user: postgres, method: peer}
   - {type: local, database: all, user: all, method: peer}
   - {type: host, database: all, user: all, address: 127.0.0.1/32, method: scram-sha-256}
+  - ''
   - private network
   - {type: hostssl, database: app, user: app, address: 10.0.0.0/8, method: scram-sha-256}
 ```

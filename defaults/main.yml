@@ -61,17 +61,30 @@ postgresql_settings: {}
 
 
 # pg_hba.conf rules, in order: a mapping with type, database, user, address (not for local), method and options,
-# or a string written as a comment
+# or a string written as comment lines, each line after "# " and an empty line as "#"; an empty string is an empty line;
+# the default writes the rules and comments of the package's file
 postgresql_hba:
-  - Database administrative login by Unix domain socket
+  - |-
+    DO NOT DISABLE!
+    If you change this first entry you will need to make sure that the
+    database superuser can access the database using some other method.
+    Noninteractive access to all databases is required during automatic
+    maintenance (custom daily cronjobs, replication, and similar tasks).
+
+    Database administrative login by Unix domain socket
   - {type: local, database: all, user: postgres, method: peer}
+  - ''
+  - TYPE  DATABASE        USER            ADDRESS                 METHOD
+  - ''
   - '"local" is for Unix domain socket connections only'
   - {type: local, database: all, user: all, method: peer}
   - 'IPv4 local connections:'
   - {type: host, database: all, user: all, address: 127.0.0.1/32, method: scram-sha-256}
   - 'IPv6 local connections:'
   - {type: host, database: all, user: all, address: '::1/128', method: scram-sha-256}
-  - Allow replication connections from localhost, by a user with the replication privilege.
+  - |-
+    Allow replication connections from localhost, by a user with the
+    replication privilege.
   - {type: local, database: replication, user: all, method: peer}
   - {type: host, database: replication, user: all, address: 127.0.0.1/32, method: scram-sha-256}
   - {type: host, database: replication, user: all, address: '::1/128', method: scram-sha-256}
