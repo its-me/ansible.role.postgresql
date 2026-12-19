@@ -2,6 +2,16 @@
 # postgresql tasks
 
 
+- name: Check resources dedicated to postgresql
+  ansible.builtin.assert:
+    that:
+      - postgresql_cpus is none or postgresql_cpus == 'all' or postgresql_cpus | int > 0
+      - postgresql_storage is none or postgresql_storage in ['ssd', 'hdd']
+    fail_msg: postgresql_cpus must be all, a number of CPUs or null, postgresql_storage ssd, hdd or null
+    quiet: true
+  tags: ['postgresql', 'config']
+
+
 - name: Configure settings derived from memory in {{ postgresql_autotuning_file }}
   ansible.builtin.template:
     src: etc/postgresql/conf.d/50-autotuning.conf.j2

@@ -1,11 +1,22 @@
 # {{ ansible_managed }}, last change: {{ template_mtime.strftime('%Y-%m-%d %H:%M:%S') }}
-{% if postgresql_memory is none %}
-# no memory given in postgresql_memory, nothing derived
-{% else %}
-# derived from {{ ('the whole memory of the host, ' ~ postgresql_memory_mb ~ 'MB,') if postgresql_memory == 'all' else (postgresql_memory ~ ' of memory') }} dedicated to PostgreSQL,
-# read after postgresql.conf
+# settings derived from the resources dedicated to PostgreSQL, read after postgresql.conf
+{% set groups = [
+  (postgresql_autotuning_memory,
+   'no memory given in postgresql_memory' if postgresql_memory is none else
+   'memory: the whole memory of the host, ' ~ postgresql_memory_mb ~ 'MB' if postgresql_memory == 'all' else
+   'memory: ' ~ postgresql_memory),
+  (postgresql_autotuning_cpus,
+   'no CPUs given in postgresql_cpus' if postgresql_cpus is none else
+   'CPUs: all the CPUs of the host, ' ~ postgresql_cpus_count ~ ' vCPUs' if postgresql_cpus == 'all' else
+   'CPUs: ' ~ postgresql_cpus_count),
+  (postgresql_autotuning_storage,
+   'no storage given in postgresql_storage' if postgresql_storage is none else
+   'storage: ' ~ postgresql_storage),
+] %}
+{% for settings, title in groups %}
 
-{%   for name, value in postgresql_autotuning.items() %}
+# {{ title }}
+{%   for name, value in settings.items() %}
 {{ name }} = '{{ value }}'
 {%   endfor %}
-{% endif %}
+{% endfor %}

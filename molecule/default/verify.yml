@@ -20,7 +20,9 @@
           - >-
             SELECT name || '=' || setting || coalesce(unit, '') FROM pg_settings
             WHERE name IN ('shared_buffers', 'work_mem', 'listen_addresses',
-            'max_connections', 'effective_cache_size', 'maintenance_work_mem')
+            'max_connections', 'effective_cache_size', 'maintenance_work_mem', 'autovacuum_work_mem',
+            'max_worker_processes', 'max_parallel_workers', 'max_parallel_workers_per_gather',
+            'max_parallel_maintenance_workers', 'random_page_cost', 'effective_io_concurrency')
             UNION ALL SELECT 'pending=' || count(*) FROM pg_settings WHERE pending_restart
             UNION ALL SELECT 'hba=' || type || ',' || coalesce(address, '') || ',' || coalesce(array_to_string(options, ','), '')
             FROM pg_hba_file_rules WHERE error IS NULL
@@ -33,11 +35,18 @@
           - "'postgresql-19' in ansible_facts['packages']"
           - "'pgdg' in ansible_facts['packages']['postgresql-19'][0]['version']"
           - "'shared_buffers=327688kB' in verify_settings.stdout_lines"
-          - "'work_mem=2621kB' in verify_settings.stdout_lines"
+          - "'work_mem=1310kB' in verify_settings.stdout_lines"
           - "'listen_addresses=localhost,127.0.0.1' in verify_settings.stdout_lines"
           - "'max_connections=100' in verify_settings.stdout_lines"
           - "'effective_cache_size=983048kB' in verify_settings.stdout_lines"
           - "'maintenance_work_mem=65536kB' in verify_settings.stdout_lines"
+          - "'autovacuum_work_mem=32768kB' in verify_settings.stdout_lines"
+          - "'max_worker_processes=8' in verify_settings.stdout_lines"
+          - "'max_parallel_workers=4' in verify_settings.stdout_lines"
+          - "'max_parallel_workers_per_gather=2' in verify_settings.stdout_lines"
+          - "'max_parallel_maintenance_workers=2' in verify_settings.stdout_lines"
+          - "'random_page_cost=1.1' in verify_settings.stdout_lines"
+          - "'effective_io_concurrency=200' in verify_settings.stdout_lines"
           - "'pending=0' in verify_settings.stdout_lines"
           - "'hba=local,,' in verify_settings.stdout_lines"
           - "'hba=host,127.0.0.1,' in verify_settings.stdout_lines"

@@ -2,15 +2,37 @@
 # postgresql vars
 
 
-# settings of postgresql_autotuning_file derived from postgresql_memory
+# settings of postgresql_autotuning_file, derived from postgresql_memory, postgresql_cpus and postgresql_storage
 postgresql_memory_mb: >-
   {{ 0 if postgresql_memory is none else ansible_facts['memtotal_mb'] if postgresql_memory == 'all'
      else (postgresql_memory | human_to_bytes) // 1048576 }}
-postgresql_autotuning: >-
+postgresql_cpus_count: >-
+  {{ 0 if postgresql_cpus is none else ansible_facts['processor_vcpus'] if postgresql_cpus == 'all'
+     else postgresql_cpus | int }}
+# parallel workers of one query, each of which can use work_mem
+postgresql_parallel_workers: '{{ [postgresql_cpus_count | int // 2, 4] | min }}'
+
+postgresql_autotuning_memory: >-
   {{ {} if postgresql_memory is none else {
        'shared_buffers': (postgresql_memory_mb | int // 4) ~ 'MB',
        'effective_cache_size': (postgresql_memory_mb | int * 3 // 4) ~ 'MB',
        'maintenance_work_mem': ([postgresql_memory_mb | int // 16, 2048] | min) ~ 'MB',
+       'autovacuum_work_mem': ([postgresql_memory_mb | int // 32, 1024] | min) ~ 'MB',
        'work_mem': ([(postgresql_memory_mb | int - postgresql_memory_mb | int // 4) * 1024
-                     // (postgresql_max_connections | default(100, true) | int * 3), 64] | max) ~ 'kB',
+                     // (postgresql_max_connections | default(100, true) | int * 3)
+                     // ([postgresql_parallel_workers | int, 1] | max), 64] | max) ~ 'kB',
+     } | combine({'huge_pages': 'try'} if postgresql_memory_mb | int >= 32768 else {}) }}
+
+postgresql_autotuning_cpus: >-
+  {{ {} if postgresql_cpus is none else {
+       'max_worker_processes': [postgresql_cpus_count | int, 8] | max,
+       'max_parallel_workers': postgresql_cpus_count | int,
+       'max_parallel_workers_per_gather': postgresql_parallel_workers | int,
+       'max_parallel_maintenance_workers': postgresql_parallel_workers | int,
      } }}
+
+postgresql_autotuning_storage: >-
+  {{ {
+       'ssd': {'random_page_cost': 1.1, 'effective_io_concurrency': 200, 'maintenance_io_concurrency': 200},
+       'hdd': {'random_page_cost': 4, 'effective_io_concurrency': 2, 'maintenance_io_concurrency': 10},
+     }[postgresql_storage] if postgresql_storage is not none else {} }}

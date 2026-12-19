@@ -6,8 +6,10 @@
   hosts: all
   vars:
     postgresql_enabled: true
-    # shared_buffers 256MB, effective_cache_size 768MB, maintenance_work_mem 64MB, work_mem 2621kB
+    # shared_buffers 256MB, effective_cache_size 768MB, maintenance_work_mem 64MB, autovacuum_work_mem 32MB,
+    # work_mem 1310kB with 2 parallel workers of a query; postgresql_storage stays ssd
     postgresql_memory: 1GB
+    postgresql_cpus: 4
     postgresql_listen_addresses: [localhost, 127.0.0.1]
     postgresql_hba:
       - local connections

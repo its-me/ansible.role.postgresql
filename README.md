@@ -5,7 +5,7 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 ## What it does
 
 - Adds the PostgreSQL repository and its key and installs `postgresql-<version>` through the `apt` role. The package creates the cluster `<version>/main`.
-- Writes two drop-in files to the cluster's `conf.d`, read after `postgresql.conf`, which stays as the package installed it: `50-autotuning.conf` with the memory settings derived from the memory given to PostgreSQL, and `60-postgresql.conf` with the other settings given a value. Settings left empty are left out, keeping the value of `postgresql.conf`.
+- Writes two drop-in files to the cluster's `conf.d`, read after `postgresql.conf`, which stays as the package installed it: `50-autotuning.conf` with settings derived from the memory, CPUs and storage given to PostgreSQL, and `60-postgresql.conf` with the other settings given a value. Settings left empty are left out, keeping the value of `postgresql.conf`.
 - Writes `pg_hba.conf` from a list of rules; the default rules are the ones of the package.
 - After a change, reloads the server, then has it read the files again: an error in them fails the run, and settings that only apply on start, such as `shared_buffers`, lead to a restart.
 - Enables and starts the `postgresql` service with `postgresql_enabled` on; otherwise disables and stops it, which is the default.
@@ -25,10 +25,12 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 | `postgresql_repo` | `deb https://apt.postgresql.org/pub/repos/apt <release>-pgdg main` | Repository source line |
 | `postgresql_repo_key` | `https://www.postgresql.org/media/keys/ACCC4CF8.asc` | Repository key |
 | `postgresql_config_dir` | `/etc/postgresql/<version>/<cluster>` | Cluster configuration directory |
-| `postgresql_autotuning_file` | `<config_dir>/conf.d/50-autotuning.conf` | Drop-in file for the settings derived from `postgresql_memory` |
+| `postgresql_autotuning_file` | `<config_dir>/conf.d/50-autotuning.conf` | Drop-in file for the settings derived from the resources |
 | `postgresql_config_file` | `<config_dir>/conf.d/60-postgresql.conf` | Drop-in file for the other settings |
 | `postgresql_hba_file` | `<config_dir>/pg_hba.conf` | Client authentication file |
-| `postgresql_memory` | `all` | Memory dedicated to PostgreSQL, such as `4GB`, or `all` for the memory of the host, to derive the memory settings from |
+| `postgresql_memory` | `all` | Memory dedicated to PostgreSQL, such as `4GB`, or `all` for the memory of the host |
+| `postgresql_cpus` | `all` | CPUs dedicated to PostgreSQL, a number or `all` for the vCPUs of the host |
+| `postgresql_storage` | `ssd` | Storage of the data, `ssd` or `hdd` |
 | `postgresql_listen_addresses` | | `listen_addresses`, a string or a list joined with commas |
 | `postgresql_max_connections` | | `max_connections`, also used to derive `work_mem` |
 | `postgresql_hba` | package rules | `pg_hba.conf` rules |
@@ -37,18 +39,39 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 
 `postgresql_listen_addresses` and `postgresql_max_connections` set the settings of the same name in `postgresql_config_file`. Left empty (`null`), the default, they are left out, keeping the values of `postgresql.conf`. Values are written quoted, which PostgreSQL accepts for every type.
 
-### Memory tuning
+### Autotuning
 
-From `postgresql_memory`, the memory PostgreSQL may use, the role writes these settings to `postgresql_autotuning_file`. The default `all` takes the whole memory of the host (`ansible_facts['memtotal_mb']`), meant for a host that runs only PostgreSQL; elsewhere give its share, such as `4GB` or `512MB`:
+From the resources dedicated to PostgreSQL, the role writes these settings to `postgresql_autotuning_file`, one group per resource. The settings have no variables of their own: they follow the resources given. A resource left empty (`null`) derives nothing, and the values of `postgresql.conf` apply.
 
-| Setting | Derived value | With `4GB` |
+The defaults `all` take the whole memory and all the vCPUs of the host (`ansible_facts['memtotal_mb']`, `ansible_facts['processor_vcpus']`), meant for a host that runs only PostgreSQL; elsewhere give its share, such as `4GB` and `2`.
+
+**Memory** (`postgresql_memory`, such as `4GB`, `512MB` or `all`):
+
+| Setting | Derived value | With `4GB` and 4 CPUs |
 |---|---|---|
 | `shared_buffers` | 1/4 of the memory | `1024MB` |
 | `effective_cache_size` | 3/4 of the memory | `3072MB` |
 | `maintenance_work_mem` | 1/16 of the memory, at most `2GB` | `256MB` |
-| `work_mem` | the other 3/4 of the memory, shared by 3 operations of each of `max_connections` (`postgresql_max_connections`, or 100 when empty), at least `64kB` | `10485kB` |
+| `autovacuum_work_mem` | 1/32 of the memory, at most `1GB`, so the autovacuum workers don't each take `maintenance_work_mem` | `128MB` |
+| `work_mem` | the other 3/4 of the memory, shared by 3 operations of each of `max_connections` (`postgresql_max_connections`, or 100 when empty) and by the parallel workers of a query, at least `64kB` | `5242kB` |
+| `huge_pages` | `try` from `32GB` up, otherwise left out | |
 
-These settings have no variables of their own: they follow the memory given. With `postgresql_memory` empty (`null`) the file only has its header, and the values of `postgresql.conf` apply.
+**CPUs** (`postgresql_cpus`, a number or `all`):
+
+| Setting | Derived value | With 4 CPUs |
+|---|---|---|
+| `max_worker_processes` | the CPUs, at least 8 | `8` |
+| `max_parallel_workers` | the CPUs | `4` |
+| `max_parallel_workers_per_gather` | half the CPUs, at most 4 | `2` |
+| `max_parallel_maintenance_workers` | half the CPUs, at most 4 | `2` |
+
+**Storage** (`postgresql_storage`, `ssd` or `hdd`):
+
+| Setting | `ssd` | `hdd` |
+|---|---|---|
+| `random_page_cost` | `1.1` | `4` |
+| `effective_io_concurrency` | `200` | `2` |
+| `maintenance_io_concurrency` | `200` | `10` |
 
 ### Client authentication
 
@@ -65,6 +88,7 @@ Nothing else is added between the items. The default writes the rules and commen
 ```yaml
 postgresql_listen_addresses: '*'
 postgresql_memory: 8GB
+postgresql_cpus: 4
 
 postgresql_hba:
   - {type: local, database: all, user: postgres, method: peer}
@@ -86,7 +110,7 @@ postgresql_hba:
 
 ## Testing
 
-The Molecule scenario in `molecule/default` installs and starts the server with the default settings and the service enabled in an unprivileged Debian container, then applies settings that need a restart, some derived from the memory given and new client authentication rules, checks that a second run changes nothing and verifies the package and the settings and rules of the running server:
+The Molecule scenario in `molecule/default` installs and starts the server with the default settings and the service enabled in an unprivileged Debian container, then applies settings that need a restart, derived from the resources given and new client authentication rules, checks that a second run changes nothing and verifies the package and the settings and rules of the running server:
 
 ```bash
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" -e HOME=/tmp ghcr.io/its-me/ansible:molecule test

@@ -19,11 +19,21 @@ postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/60-postgresql.conf'
 postgresql_hba_file: '{{ postgresql_config_dir }}/pg_hba.conf'
 
 
-# memory dedicated to PostgreSQL, such as 4GB or 512MB, or all for the whole memory of the host,
-# to derive the settings of postgresql_autotuning_file: shared_buffers 1/4, effective_cache_size 3/4,
-# maintenance_work_mem 1/16 up to 2GB and work_mem the memory beyond shared_buffers shared by 3 operations
-# of each of max_connections (100 when empty), at least 64kB; null derives nothing, leaving the values of postgresql.conf
+# resources dedicated to PostgreSQL, to derive the settings of postgresql_autotuning_file;
+# null in any of them derives nothing from it, leaving the values of postgresql.conf
+
+# memory, such as 4GB or 512MB, or all for the whole memory of the host: shared_buffers 1/4, effective_cache_size 3/4,
+# maintenance_work_mem 1/16 up to 2GB, autovacuum_work_mem 1/32 up to 1GB, huge_pages try from 32GB and work_mem
+# the memory beyond shared_buffers shared by 3 operations of each of max_connections (100 when empty), at least 64kB
 postgresql_memory: all
+
+# CPUs, a number or all for the vCPUs of the host, to derive the parallel workers:
+# max_worker_processes the CPUs (at least 8), max_parallel_workers the CPUs, max_parallel_workers_per_gather and
+# max_parallel_maintenance_workers half the CPUs up to 4, work_mem also shared by the workers of a query
+postgresql_cpus: all
+
+# storage of the data, ssd or hdd, to derive random_page_cost, effective_io_concurrency and maintenance_io_concurrency
+postgresql_storage: ssd
 
 
 # connections, written to postgresql_config_file; null leaves the setting out, keeping the value of postgresql.conf;
