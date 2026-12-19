@@ -15,7 +15,7 @@ postgresql_repo_key: https://www.postgresql.org/media/keys/ACCC4CF8.asc
 postgresql_config_dir: /etc/postgresql/{{ postgresql_version }}/{{ postgresql_cluster }}
 # drop-in files in conf.d, read after postgresql.conf and in the order of their names
 postgresql_autotuning_file: '{{ postgresql_config_dir }}/conf.d/50-autotuning.conf'
-postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/60-postgresql.conf'
+postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/60-connections.conf'
 postgresql_hba_file: '{{ postgresql_config_dir }}/pg_hba.conf'
 
 

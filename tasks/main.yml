@@ -25,7 +25,7 @@
 
 - name: Configure postgresql in {{ postgresql_config_file }}
   ansible.builtin.template:
-    src: etc/postgresql/conf.d/60-postgresql.conf.j2
+    src: etc/postgresql/conf.d/60-connections.conf.j2
     dest: '{{ postgresql_config_file }}'
     owner: postgres
     group: postgres

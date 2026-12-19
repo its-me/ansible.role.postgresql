@@ -5,7 +5,7 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 ## What it does
 
 - Adds the PostgreSQL repository and its key and installs `postgresql-<version>` through the `apt` role. The package creates the cluster `<version>/main`.
-- Writes two drop-in files to the cluster's `conf.d`, read after `postgresql.conf`, which stays as the package installed it: `50-autotuning.conf` with settings derived from the memory, CPUs and storage given to PostgreSQL, and `60-postgresql.conf` with the other settings given a value. Settings left empty are left out, keeping the value of `postgresql.conf`.
+- Writes two drop-in files to the cluster's `conf.d`, read after `postgresql.conf`, which stays as the package installed it: `50-autotuning.conf` with settings derived from the memory, CPUs and storage given to PostgreSQL, and `60-connections.conf` with the connection settings given a value. Settings left empty are left out, keeping the value of `postgresql.conf`.
 - Writes `pg_hba.conf` from a list of rules; the default rules are the ones of the package.
 - After a change, reloads the server, then has it read the files again: an error in them fails the run, and settings that only apply on start, such as `shared_buffers`, lead to a restart.
 - Enables and starts the `postgresql` service with `postgresql_enabled` on; otherwise disables and stops it, which is the default.
@@ -26,7 +26,7 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 | `postgresql_repo_key` | `https://www.postgresql.org/media/keys/ACCC4CF8.asc` | Repository key |
 | `postgresql_config_dir` | `/etc/postgresql/<version>/<cluster>` | Cluster configuration directory |
 | `postgresql_autotuning_file` | `<config_dir>/conf.d/50-autotuning.conf` | Drop-in file for the settings derived from the resources |
-| `postgresql_config_file` | `<config_dir>/conf.d/60-postgresql.conf` | Drop-in file for the other settings |
+| `postgresql_config_file` | `<config_dir>/conf.d/60-connections.conf` | Drop-in file for the connection settings |
 | `postgresql_hba_file` | `<config_dir>/pg_hba.conf` | Client authentication file |
 | `postgresql_memory` | `all` | Memory dedicated to PostgreSQL, such as `4GB`, or `all` for the memory of the host |
 | `postgresql_cpus` | `all` | CPUs dedicated to PostgreSQL, a number or `all` for the vCPUs of the host |
