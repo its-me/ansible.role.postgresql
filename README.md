@@ -28,7 +28,7 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 | `postgresql_autotuning_file` | `<config_dir>/conf.d/50-autotuning.conf` | Drop-in file for the settings derived from `postgresql_memory` |
 | `postgresql_config_file` | `<config_dir>/conf.d/60-postgresql.conf` | Drop-in file for the other settings |
 | `postgresql_hba_file` | `<config_dir>/pg_hba.conf` | Client authentication file |
-| `postgresql_memory` | | Memory dedicated to PostgreSQL, such as `4GB`, to derive the memory settings from |
+| `postgresql_memory` | `all` | Memory dedicated to PostgreSQL, such as `4GB`, or `all` for the memory of the host, to derive the memory settings from |
 | `postgresql_listen_addresses` | | `listen_addresses`, a string or a list joined with commas |
 | `postgresql_max_connections` | | `max_connections`, also used to derive `work_mem` |
 | `postgresql_hba` | package rules | `pg_hba.conf` rules |
@@ -39,7 +39,7 @@ Installs and configures a PostgreSQL server on Debian from the PostgreSQL reposi
 
 ### Memory tuning
 
-With `postgresql_memory` set to the memory PostgreSQL may use, such as `4GB` or `512MB`, the role writes these settings to `postgresql_autotuning_file`:
+From `postgresql_memory`, the memory PostgreSQL may use, the role writes these settings to `postgresql_autotuning_file`. The default `all` takes the whole memory of the host (`ansible_facts['memtotal_mb']`), meant for a host that runs only PostgreSQL; elsewhere give its share, such as `4GB` or `512MB`:
 
 | Setting | Derived value | With `4GB` |
 |---|---|---|
@@ -48,11 +48,7 @@ With `postgresql_memory` set to the memory PostgreSQL may use, such as `4GB` or 
 | `maintenance_work_mem` | 1/16 of the memory, at most `2GB` | `256MB` |
 | `work_mem` | the other 3/4 of the memory, shared by 3 operations of each of `max_connections` (`postgresql_max_connections`, or 100 when empty), at least `64kB` | `10485kB` |
 
-These settings have no variables of their own: they follow the memory given. Without `postgresql_memory` the file only has its header, and the values of `postgresql.conf` apply. On a host that runs only PostgreSQL, the memory of the host can be used:
-
-```yaml
-postgresql_memory: "{{ ansible_facts['memtotal_mb'] }}MB"
-```
+These settings have no variables of their own: they follow the memory given. With `postgresql_memory` empty (`null`) the file only has its header, and the values of `postgresql.conf` apply.
 
 ### Client authentication
 

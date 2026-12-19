@@ -8,3 +8,5 @@
     # install and start the server with the default settings, so converge changes a running server
     - role: its_me.postgresql
       postgresql_enabled: true
+      # the package values, not the memory of the host
+      postgresql_memory:

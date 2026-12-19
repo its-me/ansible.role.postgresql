@@ -3,7 +3,9 @@
 
 
 # settings of postgresql_autotuning_file derived from postgresql_memory
-postgresql_memory_mb: '{{ ((postgresql_memory | human_to_bytes) // 1048576) if postgresql_memory is not none else 0 }}'
+postgresql_memory_mb: >-
+  {{ 0 if postgresql_memory is none else ansible_facts['memtotal_mb'] if postgresql_memory == 'all'
+     else (postgresql_memory | human_to_bytes) // 1048576 }}
 postgresql_autotuning: >-
   {{ {} if postgresql_memory is none else {
        'shared_buffers': (postgresql_memory_mb | int // 4) ~ 'MB',

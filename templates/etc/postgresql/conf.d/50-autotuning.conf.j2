@@ -2,7 +2,8 @@
 {% if postgresql_memory is none %}
 # no memory given in postgresql_memory, nothing derived
 {% else %}
-# derived from {{ postgresql_memory }} of memory dedicated to PostgreSQL, read after postgresql.conf
+# derived from {{ ('the whole memory of the host, ' ~ postgresql_memory_mb ~ 'MB,') if postgresql_memory == 'all' else (postgresql_memory ~ ' of memory') }} dedicated to PostgreSQL,
+# read after postgresql.conf
 
 {%   for name, value in postgresql_autotuning.items() %}
 {{ name }} = '{{ value }}'
