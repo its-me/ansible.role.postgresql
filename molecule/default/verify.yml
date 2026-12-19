@@ -61,6 +61,8 @@
   vars:
     verify_psql: [runuser, -u, postgres, --, psql, -XAtc]
     verify_query: SELECT current_setting('max_locks_per_transaction') || ' ' || pg_postmaster_start_time()
+    # twice the value before, as the default differs between versions
+    verify_locks: "{{ (verify_before.stdout.split(' ')[0] | int * 2) | string }}"
   tasks:
     - name: Read the setting and the start of the server before
       ansible.builtin.command:
@@ -71,7 +73,7 @@
     # written beside the role, as by a run that stopped before restarting for it
     - name: Add a setting that applies on start
       ansible.builtin.copy:
-        content: "max_locks_per_transaction = '128'\n"
+        content: "max_locks_per_transaction = '{{ verify_locks }}'\n"
         dest: /etc/postgresql/19/main/conf.d/40-pending.conf
         owner: postgres
         group: postgres
@@ -90,8 +92,7 @@
     - name: Check that the role restarted the server for the setting
       ansible.builtin.assert:
         that:
-          - verify_before.stdout.split(' ')[0] == '64'
-          - verify_after.stdout.split(' ')[0] == '128'
+          - verify_after.stdout.split(' ')[0] == verify_locks
           - verify_after.stdout.split(' ', 1)[1] != verify_before.stdout.split(' ', 1)[1]
 
     - name: Remove the setting
@@ -109,9 +110,9 @@
       register: verify_removed
       changed_when: false
 
-    - name: Check that the setting is back to its default
+    - name: Check that the setting is back to its value before
       ansible.builtin.assert:
-        that: verify_removed.stdout.split(' ')[0] == '64'
+        that: verify_removed.stdout.split(' ')[0] == verify_before.stdout.split(' ')[0]
 
 
 - name: Verify that an invalid setting stops the run before the server uses it
