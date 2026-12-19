@@ -6,10 +6,9 @@
   hosts: all
   vars:
     postgresql_enabled: true
-    postgresql_shared_buffers: 64MB
-    postgresql_work_mem: 8MB
-    postgresql_synchronous_commit: false
-    postgresql_shared_preload_libraries: [pg_stat_statements]
+    # shared_buffers 256MB, effective_cache_size 768MB, maintenance_work_mem 64MB, work_mem 2621kB
+    postgresql_memory: 1GB
+    postgresql_listen_addresses: [localhost, 127.0.0.1]
     postgresql_hba:
       - local connections
       - {type: local, database: all, user: all, method: peer}

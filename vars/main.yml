@@ -1,0 +1,14 @@
+---
+# postgresql vars
+
+
+# settings of postgresql_autotuning_file derived from postgresql_memory
+postgresql_memory_mb: '{{ ((postgresql_memory | human_to_bytes) // 1048576) if postgresql_memory is not none else 0 }}'
+postgresql_autotuning: >-
+  {{ {} if postgresql_memory is none else {
+       'shared_buffers': (postgresql_memory_mb | int // 4) ~ 'MB',
+       'effective_cache_size': (postgresql_memory_mb | int * 3 // 4) ~ 'MB',
+       'maintenance_work_mem': ([postgresql_memory_mb | int // 16, 2048] | min) ~ 'MB',
+       'work_mem': ([(postgresql_memory_mb | int - postgresql_memory_mb | int // 4) * 1024
+                     // (postgresql_max_connections | default(100, true) | int * 3), 64] | max) ~ 'kB',
+     } }}

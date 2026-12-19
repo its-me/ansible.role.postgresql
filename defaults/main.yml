@@ -13,37 +13,23 @@ postgresql_repo: deb https://apt.postgresql.org/pub/repos/apt {{ ansible_facts['
 postgresql_repo_key: https://www.postgresql.org/media/keys/ACCC4CF8.asc
 
 postgresql_config_dir: /etc/postgresql/{{ postgresql_version }}/{{ postgresql_cluster }}
-# drop-in file in conf.d, read after postgresql.conf
-postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/50-ansible.conf'
+# drop-in files in conf.d, read after postgresql.conf and in the order of their names
+postgresql_autotuning_file: '{{ postgresql_config_dir }}/conf.d/50-autotuning.conf'
+postgresql_config_file: '{{ postgresql_config_dir }}/conf.d/60-postgresql.conf'
 postgresql_hba_file: '{{ postgresql_config_dir }}/pg_hba.conf'
 
 
-# settings written to postgresql_config_file; null leaves the setting out, keeping the value of postgresql.conf;
-# true and false are written as on and off, lists joined with commas
+# memory dedicated to PostgreSQL, such as 4GB or 512MB, to derive the settings of postgresql_autotuning_file:
+# shared_buffers 1/4, effective_cache_size 3/4, maintenance_work_mem 1/16 up to 2GB and work_mem the memory
+# beyond shared_buffers shared by 3 operations of each of max_connections (100 when empty), at least 64kB;
+# null derives nothing, leaving the values of postgresql.conf
+postgresql_memory:
 
-# connections
+
+# connections, written to postgresql_config_file; null leaves the setting out, keeping the value of postgresql.conf;
+# a list of addresses is joined with commas
 postgresql_listen_addresses:
 postgresql_max_connections:
-
-# memory
-postgresql_shared_buffers:
-postgresql_huge_pages:
-postgresql_temp_buffers:
-postgresql_work_mem:
-postgresql_maintenance_work_mem:
-postgresql_effective_cache_size:
-postgresql_random_page_cost:
-
-# write-ahead log
-postgresql_wal_level:
-postgresql_fsync:
-postgresql_synchronous_commit:
-postgresql_min_wal_size:
-postgresql_max_wal_size:
-postgresql_max_wal_senders:
-
-# libraries
-postgresql_shared_preload_libraries:
 
 
 # pg_hba.conf rules, in order: a mapping with type, database, user, address (not for local), method and options,

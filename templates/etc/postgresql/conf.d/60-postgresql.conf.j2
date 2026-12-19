@@ -1,0 +1,11 @@
+# {{ ansible_managed }}, last change: {{ template_mtime.strftime('%Y-%m-%d %H:%M:%S') }}
+# read after postgresql.conf, overriding its values
+{% set options = [
+  ('listen_addresses', postgresql_listen_addresses),
+  ('max_connections', postgresql_max_connections),
+] %}
+
+{% for name, value in options if value is not none %}
+{%   set text = (value | join(',')) if value is iterable and value is not string and value is not mapping else value %}
+{{ name }} = '{{ text | string | replace("'", "''") }}'
+{% endfor %}

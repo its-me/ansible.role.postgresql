@@ -1,0 +1,10 @@
+# {{ ansible_managed }}, last change: {{ template_mtime.strftime('%Y-%m-%d %H:%M:%S') }}
+{% if postgresql_memory is none %}
+# no memory given in postgresql_memory, nothing derived
+{% else %}
+# derived from {{ postgresql_memory }} of memory dedicated to PostgreSQL, read after postgresql.conf
+
+{%   for name, value in postgresql_autotuning.items() %}
+{{ name }} = '{{ value }}'
+{%   endfor %}
+{% endif %}

@@ -2,9 +2,20 @@
 # postgresql tasks
 
 
+- name: Configure settings derived from memory in {{ postgresql_autotuning_file }}
+  ansible.builtin.template:
+    src: etc/postgresql/conf.d/50-autotuning.conf.j2
+    dest: '{{ postgresql_autotuning_file }}'
+    owner: postgres
+    group: postgres
+    mode: '0644'
+  become: true
+  notify: Reload postgresql
+  tags: ['postgresql', 'config']
+
 - name: Configure postgresql in {{ postgresql_config_file }}
   ansible.builtin.template:
-    src: etc/postgresql/conf.d/50-ansible.conf.j2
+    src: etc/postgresql/conf.d/60-postgresql.conf.j2
     dest: '{{ postgresql_config_file }}'
     owner: postgres
     group: postgres

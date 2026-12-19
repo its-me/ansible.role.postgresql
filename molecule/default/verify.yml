@@ -19,8 +19,8 @@
           - -XAtc
           - >-
             SELECT name || '=' || setting || coalesce(unit, '') FROM pg_settings
-            WHERE name IN ('shared_buffers', 'work_mem', 'synchronous_commit', 'shared_preload_libraries',
-            'max_connections')
+            WHERE name IN ('shared_buffers', 'work_mem', 'listen_addresses',
+            'max_connections', 'effective_cache_size', 'maintenance_work_mem')
             UNION ALL SELECT 'pending=' || count(*) FROM pg_settings WHERE pending_restart
             UNION ALL SELECT 'hba=' || type || ',' || coalesce(address, '') || ',' || coalesce(array_to_string(options, ','), '')
             FROM pg_hba_file_rules WHERE error IS NULL
@@ -32,11 +32,12 @@
         that:
           - "'postgresql-19' in ansible_facts['packages']"
           - "'pgdg' in ansible_facts['packages']['postgresql-19'][0]['version']"
-          - "'shared_buffers=81928kB' in verify_settings.stdout_lines"
-          - "'work_mem=8192kB' in verify_settings.stdout_lines"
-          - "'synchronous_commit=off' in verify_settings.stdout_lines"
-          - "'shared_preload_libraries=pg_stat_statements' in verify_settings.stdout_lines"
+          - "'shared_buffers=327688kB' in verify_settings.stdout_lines"
+          - "'work_mem=2621kB' in verify_settings.stdout_lines"
+          - "'listen_addresses=localhost,127.0.0.1' in verify_settings.stdout_lines"
           - "'max_connections=100' in verify_settings.stdout_lines"
+          - "'effective_cache_size=983048kB' in verify_settings.stdout_lines"
+          - "'maintenance_work_mem=65536kB' in verify_settings.stdout_lines"
           - "'pending=0' in verify_settings.stdout_lines"
           - "'hba=local,,' in verify_settings.stdout_lines"
           - "'hba=host,127.0.0.1,' in verify_settings.stdout_lines"
