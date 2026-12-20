@@ -32,6 +32,16 @@
     mode: '0644'
   become: true
   notify: Reload postgresql
+  when: postgresql_listen_addresses is not none or postgresql_max_connections is not none
+  tags: ['postgresql', 'config']
+
+- name: Remove connection settings with none given from {{ postgresql_config_file }}
+  ansible.builtin.file:
+    path: '{{ postgresql_config_file }}'
+    state: absent
+  become: true
+  notify: Reload postgresql
+  when: postgresql_listen_addresses is none and postgresql_max_connections is none
   tags: ['postgresql', 'config']
 
 - name: Configure client authentication in {{ postgresql_hba_file }}

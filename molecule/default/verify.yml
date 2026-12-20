@@ -226,3 +226,26 @@
     - name: Check that the server restarted with the setting of converge
       ansible.builtin.assert:
         that: verify_back.stdout == '100'
+
+    - name: Apply the role with no connection settings
+      ansible.builtin.include_role:
+        name: its_me.postgresql
+      vars:
+        postgresql_listen_addresses:
+
+    - name: Check the file of the connection settings
+      ansible.builtin.stat:
+        path: /etc/postgresql/19/main/conf.d/60-connections.conf
+      register: verify_connections
+
+    - name: Read the setting after the removal of the file
+      ansible.builtin.command:
+        argv: "{{ verify_psql + ['SHOW listen_addresses'] }}"
+      register: verify_listen
+      changed_when: false
+
+    - name: Check that the role removed the file and the server is back to the package setting
+      ansible.builtin.assert:
+        that:
+          - not verify_connections.stat.exists
+          - verify_listen.stdout == 'localhost'
